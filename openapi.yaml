@@ -1,0 +1,95 @@
+openapi: 3.0.3
+info:
+  title: loan-review audit
+  version: "1.0.0"
+  description: >-
+    Append-only trail of who submitted, scored, approved or rejected which application.
+    Called by loan-review api, inside the cluster. No ingress. There is no update or delete
+    endpoint. All data is synthetic.
+servers:
+  - url: http://audit.loan-review.svc.cluster.local
+paths:
+  /v1/events:
+    post:
+      summary: Record one event
+      description: >-
+        eventId is chosen by the caller. Sending the same eventId again stores nothing new
+        and answers 200, so a retry is safe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditEvent"
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEvent"
+        "200":
+          description: This eventId was already stored; nothing changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEvent"
+        "400":
+          description: Invalid input (also unreadable JSON or wrong types)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: The events of one application, in the order they were stored
+      parameters:
+        - name: applicationId
+          in: query
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Events (an empty list if there are none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEvent"
+        "400":
+          description: applicationId missing or not a uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /healthz:
+    get:
+      summary: Liveness
+      responses:
+        "200": {description: ok}
+  /readyz:
+    get:
+      summary: Readiness (does not depend on other services)
+      responses:
+        "200": {description: ok}
+  /metrics:
+    get:
+      summary: Prometheus text format
+      responses:
+        "200": {description: metrics}
+components:
+  schemas:
+    AuditEvent:
+      type: object
+      required: [eventId, who, action, applicationId, at]
+      properties:
+        eventId: {type: string, format: uuid, description: Key chosen by the caller; each value is stored once}
+        who: {type: string, maxLength: 64, description: "Reviewer id, or 'system'"}
+        action: {type: string, enum: [submitted, scored, approved, rejected]}
+        applicationId: {type: string, format: uuid}
+        at: {type: string, format: date-time}
+        reason: {type: string, maxLength: 500, nullable: true}
+    Error:
+      type: object
+      properties:
+        error: {type: string}
