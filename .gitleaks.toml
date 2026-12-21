@@ -1,6 +1,6 @@
 # Gitleaks picks this file up automatically. It keeps the default rules and adds one:
 # this public repo must never contain an AWS account ID.
-title = "loan-review-audit-eks"
+title = "loan-review-audit"
 
 [extend]
 useDefault = true
