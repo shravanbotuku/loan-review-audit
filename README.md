@@ -61,12 +61,20 @@ docker run --rm -p 8080:8080 --read-only --user 10001 audit
 ```
 
 The base images are pinned by digest. The image runs as numeric user 10001, listens on 8080 and
-works with a read-only root filesystem. The Dockerfile has not been built yet: Docker is not
-installed on the machine used so far.
+works with a read-only root filesystem. The Dockerfile is built for both platforms by the workflow below; it has not been built on the machine used so far (Docker is not installed there).
 
 ## Deploy
 
 This repo holds code only. The values for the `charts/app` chart in `eks-platform-gitops` live in the `loan-review-deploy` repo, folder `audit/`. The image digest is written there by the release pipeline (phase 2).
+
+## Build and release
+
+The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml); the shared checks are in [scripts/check.sh](scripts/check.sh) (needs Docker with buildx: `bash scripts/check.sh`).
+
+- **Pull request** (job `ci`): unit tests (`dotnet test`, run inside the .NET SDK image that the Dockerfile pins), then the image is built for `linux/amd64` and `linux/arm64` and each is scanned with Trivy; any HIGH or CRITICAL finding that has a fix available fails the job (findings with no fix yet are ignored). Nothing is pushed and the job never logs in to AWS.
+- **Main** (job `release`, on push or a manual run): the same checks, then a login to AWS with GitHub OIDC (no stored keys), and a push of one multi-platform image to the ECR repository `loan-review-audit` in us-east-1. If the tag already exists in ECR the job stops without pushing. The job summary shows the digest of the pushed image index.
+- **Tag**: `git-<full commit sha>`, one per commit and nothing else (no `latest`). Tags are immutable in ECR.
+- **Not done yet**: image signing, an SBOM, and writing the digest into the deploy repository. The workflow is new and has not run yet.
 
 ## Known limits
 
