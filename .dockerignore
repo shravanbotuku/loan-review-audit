@@ -4,3 +4,9 @@
 .github/
 tests/
 *.md
+Dockerfile
+.dockerignore
+scan
+scripts
+build-metadata.json
+describe-error.txt
