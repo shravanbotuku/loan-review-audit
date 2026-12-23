@@ -9,4 +9,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.RDS" Version="4.1.100.1" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
 </Project>
