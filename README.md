@@ -1,6 +1,6 @@
 # loan-review-audit
 
-> Work in progress. Nothing here is a measured result.
+> Work in progress. CI builds and pushes an image to ECR from `main`, but nothing has been deployed to a cluster. Nothing here is a measured result.
 
 Audit trail of the synthetic loan-review application (.NET, ASP.NET Core): who approved or rejected
 what. Part of a synthetic lending example on a multi-team EKS platform. Related repos:
@@ -117,7 +117,7 @@ works with a read-only root filesystem. The Dockerfile is built for both platfor
 
 ## Deploy
 
-This repo holds code only. The values for the `charts/app` chart in `eks-platform-gitops` live in the `loan-review-deploy` repo, folder `audit/`. The image digest is written there by the release pipeline (phase 2).
+This repo holds code only. The values for the `charts/app` chart in `eks-platform-gitops` live in the `loan-review-deploy` repo, folder `audit/`. The image digest there is set by hand in a reviewed pull request; CI does not write it.
 
 ## Build and release
 
@@ -126,11 +126,11 @@ The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml); the shared
 - **Pull request** (job `ci`): tests (`dotnet test`, run inside the .NET SDK image that the Dockerfile pins, against a throw-away PostgreSQL 18 container that `scripts/check.sh` starts, pinned by digest, with a random password that exists only in that run, so the PostgreSQL tests run too), then the image is built for `linux/amd64` and `linux/arm64` and each is scanned with Trivy; any HIGH or CRITICAL finding that has a fix available fails the job (findings with no fix yet are ignored). Nothing is pushed and the job never logs in to AWS.
 - **Main** (job `release`, on push or a manual run): the same checks, then a login to AWS with GitHub OIDC (no stored keys), and a push of one multi-platform image to the ECR repository `loan-review-audit` in us-east-1. If the tag already exists in ECR the job stops without pushing. The job summary shows the digest of the pushed image index.
 - **Tag**: `git-<full commit sha>`, one per commit and nothing else (no `latest`). Tags are immutable in ECR.
-- **Not done yet**: image signing, an SBOM, and writing the digest into the deploy repository. The workflow is new and has not run yet.
+- **Not done yet**: image signing, an SBOM, and writing the digest into the deploy repository. The workflow has run on `main` and pushed an image to ECR; nothing has been deployed to a cluster.
 
 ## Known limits
 
-- Service-to-service authentication relies on network policy only (phase 1).
+- Service-to-service authentication relies on network policy only.
 - Without `DATABASE_HOST` events are in memory and unbounded; a restart loses them.
 - The table is append-only because the service has no update or delete code, not because the database forbids it: the `audit` user owns the table and could change it.
 - Not yet proven: sign-in with a real IAM token, certificate checks against RDS, Pod Identity credentials, and several pods starting against RDS. Tests so far used a local PostgreSQL container.
