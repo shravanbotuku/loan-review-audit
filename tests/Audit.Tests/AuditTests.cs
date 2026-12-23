@@ -30,26 +30,26 @@ public class AuditTests
         Assert.NotNull(Validation.Validate(null));
 
     [Fact]
-    public void SameEventIdTwice_IsStoredOnce()
+    public async Task SameEventIdTwice_IsStoredOnce()
     {
         var store = new InMemoryEventStore();
         var e = Event();
-        Assert.True(store.Add(e));
-        Assert.False(store.Add(e));
-        Assert.Single(store.ForApplication(App1));
+        Assert.True(await store.AddAsync(e, default));
+        Assert.False(await store.AddAsync(e, default));
+        Assert.Single(await store.ForApplicationAsync(App1, default));
     }
 
     [Fact]
-    public void ForApplication_ReturnsOnlyThatApplication_InStoredOrder()
+    public async Task ForApplication_ReturnsOnlyThatApplication_InStoredOrder()
     {
         var store = new InMemoryEventStore();
         var first = Event(App1, "submitted");
         var second = Event(App1, "approved");
-        store.Add(first);
-        store.Add(Event(App2, "rejected"));
-        store.Add(second);
+        await store.AddAsync(first, default);
+        await store.AddAsync(Event(App2, "rejected"), default);
+        await store.AddAsync(second, default);
 
-        Assert.Equal(new[] { first, second }, store.ForApplication(App1));
+        Assert.Equal(new[] { first, second }, await store.ForApplicationAsync(App1, default));
     }
 
     [Fact]

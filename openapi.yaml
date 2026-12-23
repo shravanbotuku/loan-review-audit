@@ -40,6 +40,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: The database cannot be reached; retry (the same eventId makes a retry safe)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     get:
       summary: The events of one application, in the order they were stored
       parameters:
@@ -62,6 +68,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: The database cannot be reached; retry (the same eventId makes a retry safe)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /healthz:
     get:
       summary: Liveness
@@ -69,9 +81,10 @@ paths:
         "200": {description: ok}
   /readyz:
     get:
-      summary: Readiness (does not depend on other services)
+      summary: Readiness (with PostgreSQL, the database must answer; no other service is checked)
       responses:
         "200": {description: ok}
+        "503": {description: Not ready (the database is not reachable yet)}
   /metrics:
     get:
       summary: Prometheus text format

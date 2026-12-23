@@ -1,14 +1,20 @@
 namespace Audit;
 
 // The store only knows how to add and read. There is no update and no delete: the trail is append-only.
-// Phase 2 replaces the in-memory class with one that writes to the audit_events table.
+// Two implementations: InMemoryEventStore (default) and PostgresEventStore (when DATABASE_HOST is set).
 public interface IEventStore
 {
+    // Creates what the store needs (the table, for PostgreSQL). Safe to call again and from several pods at once.
+    Task InitializeAsync(CancellationToken ct);
+
+    // Used by /readyz. False while the store cannot be used, for example when the database is down.
+    Task<bool> IsReadyAsync(CancellationToken ct);
+
     // False when an event with this EventId is already stored (nothing is added then).
-    bool Add(AuditEvent e);
+    Task<bool> AddAsync(AuditEvent e, CancellationToken ct);
 
     // The events of one application, in the order they were stored.
-    IReadOnlyList<AuditEvent> ForApplication(Guid applicationId);
+    Task<IReadOnlyList<AuditEvent>> ForApplicationAsync(Guid applicationId, CancellationToken ct);
 }
 
 public sealed class InMemoryEventStore : IEventStore
@@ -17,19 +23,24 @@ public sealed class InMemoryEventStore : IEventStore
     private readonly List<AuditEvent> _events = new();
     private readonly HashSet<Guid> _ids = new();
 
-    public bool Add(AuditEvent e)
+    public Task InitializeAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task<bool> IsReadyAsync(CancellationToken ct) => Task.FromResult(true);
+
+    public Task<bool> AddAsync(AuditEvent e, CancellationToken ct)
     {
         lock (_lock)
         {
-            if (!_ids.Add(e.EventId)) return false;
+            if (!_ids.Add(e.EventId)) return Task.FromResult(false);
             _events.Add(e);
-            return true;
+            return Task.FromResult(true);
         }
     }
 
-    public IReadOnlyList<AuditEvent> ForApplication(Guid applicationId)
+    public Task<IReadOnlyList<AuditEvent>> ForApplicationAsync(Guid applicationId, CancellationToken ct)
     {
         lock (_lock)
-            return _events.Where(e => e.ApplicationId == applicationId).ToList();
+            return Task.FromResult<IReadOnlyList<AuditEvent>>(
+                _events.Where(e => e.ApplicationId == applicationId).ToList());
     }
 }
