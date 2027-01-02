@@ -2,7 +2,7 @@
 # today and a build next month use the same bases. Dependabot proposes new digests.
 
 # Build stage: runs on the build machine's own architecture and cross-publishes for the target.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS build
 ARG TARGETARCH
 WORKDIR /src
 COPY src/Audit/ ./
